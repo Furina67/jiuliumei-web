@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>管理后台 · 就留美模拟器</title>
+  <meta name="theme-color" content="#f8faf7" />
+  <link rel="icon" type="image/png" href="images/honghemc/blockforge-logo.png?v=2" />
+  <link rel="stylesheet" href="tokens.css?v=3f9e0d7c3f" />
+  <link rel="stylesheet" href="admin.css?v=20261121b" />
+  <script>try{var t=localStorage.getItem('blockforge.theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:'light'}catch(e){}</script>
+  <script src="./config.js"></script>
+</head>
+<body>
+  <header class="ad-site">
+    <div class="ad-brand"><span class="ad-dot" aria-hidden="true"></span>管理后台<em>就留美模拟器</em></div>
+    <nav class="ad-nav">
+      <a href="index.html">返回游戏</a>
+      <button id="themeToggle" type="button" title="切换主题" aria-label="切换主题">◐</button>
+    </nav>
+  </header>
+
+  <section class="ad-gate" id="adGate" hidden>
+    <h2 id="gateTitle">需要管理员身份</h2>
+    <p id="gateText">这个页面只对 is_admin 为真的账号开放，其他账号进来只会看到这一屏。</p>
+    <div class="ad-login" id="adLoginBox">
+      <label for="loginName" id="loginLabel">用管理员账号登录</label>
+      <div class="ad-login-row">
+        <input id="loginName" type="text" maxlength="20" autocomplete="off" placeholder="账号名" />
+        <input id="loginPw" type="password" autocomplete="current-password" placeholder="密码" hidden />
+        <button id="loginBtn" type="button" class="ad-btn primary">登录</button>
+      </div>
+      <p class="ad-hint" id="loginHint">管理员名字由 DEMO_ADMINS 决定，默认 admin。要给别的号授权只能改库：users 表 is_admin 置 true，最多 20 秒生效。</p>
+    </div>
+
+    <div class="ad-setup" id="adSetup" hidden>
+      <p class="ad-hint">第一次在本机部署：先用手机验证器给管理员配一把密钥（密钥随机生成，只此一份）。</p>
+      <div class="ad-qr" id="setupQr"></div>
+      <p class="ad-kv"><span>密钥（手输用）</span><b id="setupSecret">读取中…</b></p>
+      <p class="ad-kv"><span>账户</span><b id="setupAccount">就留美模拟器 / admin</b></p>
+      <a class="ad-btn" id="setupOtpLink" href="otpauth://totp/x" target="_blank" rel="noopener">在验证器 App 里打开</a>
+      <label for="setupUser">管理员账号名（可以不是 admin，之后用这个名字登录要验动态码）</label>
+      <input id="setupUser" type="text" maxlength="20" autocomplete="off" placeholder="1–20 个字，中文/字母/数字/下划线/横线" />
+      <label for="setupCode">验证器上当前的 6 位数字</label>
+      <div class="ad-login-row">
+        <input id="setupCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位动态码" />
+        <button id="setupOkBtn" type="button" class="ad-btn primary">确认并开启</button>
+      </div>
+      <label for="setupPw">顺便给管理员设个固定密码（可选，8–64 位）</label>
+      <input id="setupPw" type="password" autocomplete="new-password" placeholder="留空就不设，之后只凭动态码进" />
+      <p class="ad-hint">确认后会写到 <code id="setupStore">/root/admin_totp.json</code>，门禁立即生效；密钥丢了就在服务器上删掉这个文件重新走一遍这个引导。</p>
+      <p class="ad-hint">⚠️ 这个引导只在「还没有密钥」时出现，配好后任何账号都无法在这里重置。</p>
+    </div>
+  </section>
+
+  <main class="ad-main" id="adMain" hidden>
+    <section class="ad-card">
+      <header class="ad-ph">
+        <h2>当日概览</h2>
+        <div class="ad-tools">
+          <input type="date" id="dayPick" />
+          <button id="refreshBtn" type="button" class="ad-btn">刷新</button>
+        </div>
+      </header>
+      <div class="ad-stats" id="statGrid"></div>
+      <p class="ad-hint" id="statHint"></p>
+      <h3 class="ad-sub">前 6 天</h3>
+      <div class="ad-tablewrap"><table class="ad-table" id="prevDays"></table></div>
+    </section>
+
+    <section class="ad-card">
+      <header class="ad-ph">
+        <h2>聊天审核<em id="chatCount"></em></h2>
+        <div class="ad-tools">
+          <label class="ad-check"><input type="checkbox" id="hideToday" /> 禁言时同时隐藏今天的发言</label>
+        </div>
+      </header>
+      <div class="ad-chips" id="chatFilters">
+        <button type="button" data-only="" class="on">全部</button>
+        <button type="button" data-only="reported">被举报</button>
+        <button type="button" data-only="hidden">已隐藏</button>
+        <button type="button" data-only="pending">待审</button>
+        <button type="button" data-only="rejected">AI 拒绝</button>
+      </div>
+      <p class="ad-hint" id="reviewHint"></p>
+      <div class="ad-list" id="chatList"></div>
+      <button type="button" class="ad-btn wide" id="chatMore" hidden>加载更早</button>
+    </section>
+
+    <section class="ad-card">
+      <header class="ad-ph"><h2>当天玩家密信<em id="letterCount"></em></h2></header>
+      <div class="ad-list" id="letterList"></div>
+    </section>
+
+    <section class="ad-card">
+      <header class="ad-ph"><h2>生效中的禁言<em id="muteCount"></em></h2></header>
+      <div class="ad-list" id="muteList"></div>
+    </section>
+  </main>
+
+  <div class="ad-toast" id="adToast" hidden></div>
+  <script src="admin.js?v=20261121d"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* 演示登录表单（替代线上的微信扫码组件样式）
+   demo 模式：一个「名字」输入框；password 模式：登录/注册两个面板 + TOTP 密钥展示。 */
+.demo-login { display: grid; gap: 10px; }
+.demo-login label { display: grid; gap: 6px; font-size: 14px; color: var(--text-muted, #555); }
+.demo-login input { padding: 9px 12px; border: 1px solid var(--border, #cfd8cc); border-radius: 8px; font: inherit;
+  background: var(--surface, #fff); color: var(--text, #1f2a1d); }
+.demo-login button { padding: 9px 12px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--brand, #3f8f2a); color: #fff; }
+.demo-login-err { margin: 0; color: var(--danger, #c0392b); font-size: 13px; }
+
+/* 登录 / 注册切换：小号胶囊按钮，不抢主按钮的戏 */
+.demo-login-tabs { display: flex; gap: 6px; }
+.demo-login-tabs button { flex: 0 0 auto; padding: 5px 12px; font-size: 13px; font-weight: 500;
+  border-radius: 999px; background: transparent; color: var(--text-muted, #555);
+  border: 1px solid var(--border, #cfd8cc); }
+.demo-login-tabs button.on { background: var(--brand, #3f8f2a); color: #fff; border-color: transparent; font-weight: 600; }
+
+.demo-login-pane { display: grid; gap: 10px; }
+
+/* 注册后展示 TOTP 密钥：等宽字体 + 可换行，方便手抄 */
+.demo-login-key { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px dashed var(--border, #cfd8cc); background: var(--surface-alt, #f6f8f5); }
+.demo-login-key .demo-login-secret { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px; letter-spacing: 1px; word-break: break-all; text-align: center;
+  color: var(--text, #1f2a1d); user-select: all; }
+.demo-login-key .demo-login-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted, #555); }
+.demo-login-key .demo-login-otp { font-size: 13px; color: var(--brand, #3f8f2a); text-align: center; }
+.demo-login-key .demo-login-goto { background: transparent; color: var(--brand, #3f8f2a);
+  border: 1px solid var(--border, #cfd8cc); font-weight: 500; }

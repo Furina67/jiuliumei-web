@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>就留美模拟器 · AutoMods</title>
+  <meta name="description" content="就留美模拟器：用免费积分玩的模拟交易小游戏，绿宝石、金锭、钻石、下界合金四种方块货币，做多做空、看新闻、听小道消息。价格由服务器随机生成，不是真实行情，纯属游戏。" />
+  <meta name="theme-color" content="#f8faf7" />
+  <link rel="icon" type="image/png" href="images/honghemc/blockforge-logo.png?v=2" />
+  <script src="skin.js?v=0904skin"></script>
+  <link rel="stylesheet" href="tokens.css?v=3f9e0d7c3f" />
+  <link rel="stylesheet" href="wechat-auth.css?v=7e21936764" />
+  <link rel="stylesheet" href="exchange.css?v=20261122b" />
+  <link rel="stylesheet" href="tour.css?v=20261115c" />
+  <!-- 主题跟站点走：用户在别的页面选过就用那个（同一个 localStorage 键），没选过就是浅色（和工坊、活动页一样） -->
+  <script>try{var t=localStorage.getItem('blockforge.theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:'light'}catch(e){}</script>
+  <script src="./config.js"></script>
+</head>
+<body data-view="trade" class="ex-booting">
+  <header class="ex-site">
+    <!-- 顶栏左边：登录账号的头像 + 名称（账号名直接当游戏名，不再每天随机） -->
+    <div class="ex-who" id="whoChip" hidden>
+      <span class="ex-who-av" id="whoAv"></span>
+      <b id="whoName"></b>
+    </div>
+    <nav class="ex-site-nav">
+      <button id="logoutBtn" type="button" title="登出账号" aria-label="登出账号" hidden>登出</button>
+      <button id="adminLink" type="button" title="管理后台（仅管理员可见）" hidden>管理</button>
+      <button id="themeToggle" type="button" title="切换主题" aria-label="切换主题">◐</button>
+    </nav>
+  </header>
+
+  <!-- 状态栏 + 一行诚实小字（电脑和手机都显示） -->
+  <section class="ex-hero" id="exHero">
+    <div class="ex-hero-bar">
+      <h1 class="ex-hero-name">就留美模拟器</h1>
+      <div class="ex-chip ex-market" id="marketChip" data-state="loading">
+        <i class="ex-led" aria-hidden="true"></i>
+        <span id="marketLabel">正在连接</span>
+        <b id="marketCountdown">--:--:--</b>
+      </div>
+      <div class="ex-chip ex-report" id="reportChip" hidden>
+        <span>20:30 就业报告</span><b id="reportCountdown">--:--:--</b>
+      </div>
+      <div class="ex-chip ex-me" id="meChip" hidden>
+        <span class="ex-me-points"><small>免费积分</small><b id="mePoints">0</b></span>
+        <span class="ex-me-today"><small>今日盈亏</small><b id="meToday">0</b></span>
+      </div>
+      <div class="ex-hero-actions">
+        <button type="button" class="ex-btn ghost ex-updown" id="colorSwap" title="切换涨跌颜色">绿涨红跌</button>
+        <button type="button" class="ex-btn ghost" id="mailButton"><span>信箱</span><em class="ex-badge" id="mailBadge" hidden>0</em></button>
+        <button type="button" class="ex-btn ghost" id="tourButton" data-tour="help" title="新手教学：一步步讲怎么玩">教学</button>
+      </div>
+    </div>
+    <p class="ex-honest" data-tour="honest">价格是服务器随机生成的，不是真实行情 · 小道消息和密信可能是假的 · 只用免费积分 · 纯游戏，不构成投资建议<button type="button" class="ex-link" id="rulesButton" data-rules>完整规则›</button><button type="button" class="ex-link" id="disclaimerButton" data-disclaimer>免责声明›</button></p>
+    <span class="ex-net" id="netWarn" hidden>网络波动，正在重连…</span>
+  </section>
+
+  <div class="ex-alert" id="exAlert" hidden></div>
+
+  <section class="ex-gate" id="exGate" hidden></section>
+
+  <div class="ex-app" id="exApp">
+    <nav class="ex-insts" id="instTabs" data-view="trade" aria-label="选择品种"></nav>
+
+    <main class="ex-main">
+      <div class="ex-col ex-col-a">
+        <section class="ex-panel ex-chart-panel" data-view="trade" aria-label="K 线图">
+          <header class="ex-ph">
+            <div class="ex-quote" id="quoteHead">
+              <span class="ex-ico" data-inst="diamond" id="quoteIcon"></span>
+              <b id="quoteName">钻石</b>
+              <strong id="quoteMid">--</strong>
+              <em id="quoteChg">--</em>
+            </div>
+            <div class="ex-tf" id="tfSwitch" role="tablist" aria-label="K 线周期">
+              <button type="button" data-tf="1m" class="on">1分</button>
+              <button type="button" data-tf="5m">5分</button>
+              <button type="button" data-tf="15m">15分</button>
+            </div>
+          </header>
+          <!-- 买卖价只显示在做多 / 做空按钮上；这一行留着给 JS 写，不显示 -->
+          <div class="ex-ba" id="bidAsk" hidden>
+            <span class="ex-ba-bid"><small>卖出价</small><b id="bidPx">--</b></span>
+            <span class="ex-ba-spread"><small>点差</small><b id="spreadPx">--</b></span>
+            <span class="ex-ba-ask"><small>买入价</small><b id="askPx">--</b></span>
+          </div>
+          <div class="ex-chart" id="chartBox">
+            <canvas id="chartCanvas" aria-label="价格走势"></canvas>
+            <div class="ex-legend" id="chartLegend"></div>
+            <div class="ex-chart-tools">
+              <button type="button" id="toLatest" title="回到最新" hidden>最新 »</button>
+              <button type="button" id="zoomOut" title="缩小（也可以按住 Ctrl 滚滚轮）" aria-label="缩小">－</button>
+              <button type="button" id="zoomIn" title="放大（也可以按住 Ctrl 滚滚轮）" aria-label="放大">＋</button>
+            </div>
+            <div class="ex-chart-empty" id="chartEmpty" hidden>正在读取行情…</div>
+          </div>
+          <button type="button" class="ex-mini-ratio" id="miniRatio" title="今天玩家投票的看多 / 看空比例，只是大家的看法，不影响价格。点一下看各品种多空比">
+            <span class="ex-mr-l">看多 <b>--</b></span>
+            <span class="ex-ratio-bar"><i style="width:50%"></i></span>
+            <span class="ex-mr-r"><b>--</b> 看空</span>
+          </button>
+          <button type="button" class="ex-pos-sum" id="posSummary" hidden>持仓 <b id="posSumN">0</b> 单 · 浮动 <b id="posSumPnl">0</b> ›</button>
+        </section>
+
+        <section class="ex-panel ex-pos-panel" data-view="trade" data-tour="positions" aria-label="我的持仓">
+          <header class="ex-ph">
+            <h2>我的持仓</h2>
+            <div class="ex-seg" id="posTabs">
+              <button type="button" data-ptab="open" class="on">持仓中 <em id="posOpenCount">0</em></button>
+              <button type="button" data-ptab="today">今日已平 <em id="posTodayCount">0</em></button>
+            </div>
+          </header>
+          <div class="ex-pos-list" id="posList"></div>
+        </section>
+      </div>
+
+      <div class="ex-col ex-col-b">
+        <section class="ex-panel ex-order-panel" data-view="trade" aria-label="下单">
+          <header class="ex-ph"><h2>下单<span id="orderInstName" hidden>钻石</span></h2><small id="orderSlots"></small></header>
+          <div class="ex-order" id="orderForm">
+            <div class="ex-sides" role="radiogroup" aria-label="方向" data-tour="side">
+              <button type="button" class="ex-side long on" data-side="long" role="radio" aria-checked="true">
+                <b>做多</b><small>觉得会涨</small><em id="sideLongPx">按买入价 --</em>
+              </button>
+              <div class="ex-side-spread" id="sideSpread" title="买入价比卖出价高一点，这个差就是点差，一开仓就先亏掉它">
+                <span class="sp-l1"><small>点差</small> <b id="sideSpreadPx">--</b></span><span id="sideSpreadPct"></span><small>开仓先亏</small>
+              </div>
+              <button type="button" class="ex-side short" data-side="short" role="radio" aria-checked="false">
+                <b>做空</b><small>觉得会跌</small><em id="sideShortPx">按卖出价 --</em>
+              </button>
+            </div>
+
+            <div class="ex-field" data-tour="risk">
+              <label>杠杆 <small id="levHint">越大涨跌越猛</small></label>
+              <div class="ex-chips" id="levChips">
+                <button type="button" data-lev="1">×1</button>
+                <button type="button" data-lev="2">×2</button>
+                <button type="button" data-lev="5" class="on">×5</button>
+                <button type="button" data-lev="10">×10</button>
+                <button type="button" data-lev="20">×20</button>
+              </div>
+            </div>
+
+            <div class="ex-field" data-tour="risk">
+              <label for="marginInput">保证金 <small>只扣免费积分，50–5000</small></label>
+              <div class="ex-margin-row">
+                <div class="ex-margin">
+                  <input id="marginInput" type="number" inputmode="numeric" min="50" max="5000" step="10" value="500" />
+                  <span>积分</span>
+                </div>
+                <div class="ex-quick" id="marginQuick">
+                  <button type="button" data-m="100">100</button>
+                  <button type="button" data-m="500">500</button>
+                  <button type="button" data-m="1000">1000</button>
+                  <button type="button" data-m="2000">2000</button>
+                  <button type="button" data-m="max">最多</button>
+                </div>
+              </div>
+              <input id="marginRange" class="ex-range" type="range" min="50" max="5000" step="10" value="500" aria-label="保证金滑块" />
+            </div>
+
+            <details class="ex-sltp" id="sltpBox">
+              <summary>止损 / 止盈 <small>可不填，碰到价位自动平仓</small></summary>
+              <div class="ex-sltp-row">
+                <label for="slInput">止损价</label>
+                <input id="slInput" type="number" inputmode="decimal" step="0.01" placeholder="不设" />
+                <button type="button" data-sl="0.25" title="亏掉保证金的 25% 就止损">亏25%</button>
+                <button type="button" data-sl="0.5" title="亏掉保证金的一半就止损">亏一半</button>
+              </div>
+              <div class="ex-sltp-row">
+                <label for="tpInput">止盈价</label>
+                <input id="tpInput" type="number" inputmode="decimal" step="0.01" placeholder="不设" />
+                <button type="button" data-tp="0.5" title="赚到保证金的 50% 就收手">赚50%</button>
+                <button type="button" data-tp="1" title="赚到保证金的一倍就收手">赚一倍</button>
+              </div>
+              <p class="ex-hint" id="sltpHint">跳空时按跳过去的价格成交，可能比设的价位差一点。</p>
+            </details>
+
+            <div class="ex-preview" id="orderPreview" data-tour="cost">
+              <dl class="ex-pv-main" id="previewMain"></dl>
+              <details class="ex-pv-more" id="previewMore">
+                <summary>明细</summary>
+                <dl class="ex-pv-detail" id="previewDetail"></dl>
+              </details>
+            </div>
+
+            <button type="button" class="ex-btn big long" id="submitOrder" data-tour="cost">做多</button>
+            <p class="ex-order-note" id="orderNote" hidden></p>
+          </div>
+          <div class="ex-login" id="orderLogin" hidden>
+            <b>登录后才能下单</b>
+            <p>登录后才能下单。交易所只扣免费积分。</p>
+            <button type="button" class="ex-btn gold" data-login>登录</button>
+          </div>
+        </section>
+
+        <!-- 社区面板：电脑上三个标签（榜单 / 多空比 / 信箱）；手机上外壳不占位，各面板跟着底栏切页 -->
+        <section class="ex-community" id="community" data-tab="board" aria-label="榜单、多空比和信箱">
+          <nav class="ex-comm-tabs" id="commTabs" role="tablist">
+            <button type="button" role="tab" data-ctab="board" class="on" aria-selected="true">榜单</button>
+            <button type="button" role="tab" data-ctab="votes" aria-selected="false">多空比</button>
+            <button type="button" role="tab" data-ctab="mail" aria-selected="false">信箱<em class="ex-badge" id="commMailBadge" hidden>0</em></button>
+          </nav>
+
+          <section class="ex-panel ex-board-panel" data-view="board" data-ctab="board" aria-label="排行榜">
+            <header class="ex-ph">
+              <h2>排行榜</h2>
+              <div class="ex-seg" id="boardDay">
+                <button type="button" data-day="today" class="on">今天</button>
+                <button type="button" data-day="yesterday">昨天</button>
+              </div>
+            </header>
+            <div class="ex-warrior" id="warriorCard"></div>
+            <div class="ex-board-cap"><b id="boardCap">今日总营收</b><small>当天所有平仓单加起来，赚的减去亏的</small></div>
+            <ol class="ex-board" id="boardList"></ol>
+            <button type="button" class="ex-more" id="boardMore" hidden>看全部</button>
+            <p class="ex-foot">名字就是各自的登录账号名，认得出是谁。</p>
+          </section>
+
+          <section class="ex-panel ex-votes-panel" data-view="board" data-ctab="votes" aria-label="多空比">
+            <header class="ex-ph"><h2>多空比</h2><small>今天玩家怎么看 · 不花积分 · 不影响价格</small></header>
+            <div class="ex-votes" id="votesList"></div>
+          </section>
+
+          <section class="ex-panel ex-mail-panel" data-view="mail" data-ctab="mail" aria-label="信箱">
+            <header class="ex-ph"><h2>信箱</h2><small>密信可能是真的，也可能是坑</small></header>
+            <div class="ex-seg wide" id="mailTabs" hidden>
+              <button type="button" data-mtab="in" class="on">收到的 <em id="mailInCount"></em></button>
+              <button type="button" data-mtab="sent">我寄出的 <em id="mailOutCount"></em></button>
+            </div>
+            <div class="ex-mail-list" id="mailList"></div>
+          </section>
+        </section>
+      </div>
+
+      <div class="ex-col ex-col-c">
+        <section class="ex-panel ex-news-panel" data-view="news" data-tour="intel" aria-label="新闻">
+          <header class="ex-ph">
+            <h2>新闻快讯</h2>
+            <small class="ex-news-report" id="newsReport" title="村民就业报告每天 20:30 发布，前后 2 分钟点差变大">20:30 就业报告</small>
+            <div class="ex-seg small" id="newsFilter">
+              <button type="button" data-nf="all" class="on">全部</button>
+              <button type="button" data-nf="cur">只看<span id="newsCurName">钻石</span></button>
+            </div>
+          </header>
+          <div class="ex-news-list" id="newsList"></div>
+          <button type="button" class="ex-jump" id="newsJump" hidden>有新消息 ↑</button>
+        </section>
+
+        <section class="ex-panel ex-chat-panel" data-view="chat" aria-label="聊天" id="chatPanel">
+          <header class="ex-ph">
+            <h2>交易大厅</h2>
+            <small class="ex-chat-new" id="chatNew" hidden></small>
+            <button type="button" class="ex-fold" id="chatFold" aria-expanded="true" title="收起聊天">收起</button>
+          </header>
+          <p class="ex-chat-tip" id="chatTip" hidden><span>点头像给 TA 写密信 · 右边是今天盈亏</span><button type="button" id="chatTipX" aria-label="知道了，不再提示">×</button></p>
+          <div class="ex-chat-list" id="chatList"></div>
+          <button type="button" class="ex-jump down" id="chatJump" hidden>新消息 ↓</button>
+          <form class="ex-chat-form" id="chatForm" autocomplete="off">
+            <p class="ex-chat-hint" id="chatHint" hidden></p>
+            <div class="ex-chat-row">
+              <input id="chatInput" type="text" maxlength="20" placeholder="一分钟一句，最多 20 字" enterkeyhint="send" />
+              <span class="ex-count" id="chatCount">0/20</span>
+              <button type="submit" class="ex-btn" id="chatSend">发送</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 页脚：健康游戏忠告 + 一句话免责（所有状态都显示，包括没登录 / 内测卡片） -->
+  <footer class="ex-legal" id="exLegal">
+    <p><b>健康游戏忠告</b>抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。</p>
+    <p>就留美模拟器是 AutoMods 原创的积分小游戏：价格随机生成，新闻和人物纯属虚构，只用免费积分，积分不能兑换现金，不构成任何投资建议。<button type="button" class="ex-link" data-disclaimer>免责声明›</button></p>
+  </footer>
+
+  <nav class="ex-tabbar" id="tabbar" data-tour="intel" aria-label="页面切换">
+    <button type="button" data-goto="trade" class="on"><i class="tb-trade" aria-hidden="true"></i>交易</button>
+    <button type="button" data-goto="news"><i class="tb-news" aria-hidden="true"></i>新闻<em class="ex-badge" id="tbNews" hidden>0</em></button>
+    <button type="button" data-goto="chat"><i class="tb-chat" aria-hidden="true"></i>聊天<em class="ex-badge" id="tbChat" hidden>0</em></button>
+    <button type="button" data-goto="board"><i class="tb-board" aria-hidden="true"></i>榜单</button>
+    <button type="button" data-goto="mail"><i class="tb-mail" aria-hidden="true"></i>信箱<em class="ex-badge" id="tbMail" hidden>0</em></button>
+  </nav>
+
+  <!-- 好兄弟来信：电脑从状态栏「信箱」下面弹出，手机贴在底栏「信箱」上方；10 秒没点就收进信箱角标 -->
+  <div class="ex-envelope" id="envPop" role="status" hidden>
+    <span class="ex-env-slot">
+      <button type="button" class="ex-env" id="envOpen" aria-label="拆开密信">
+        <span class="ex-env-paper" aria-hidden="true"></span>
+        <span class="ex-env-back" aria-hidden="true"></span>
+        <span class="ex-env-front" aria-hidden="true"></span>
+        <span class="ex-env-flap" aria-hidden="true"></span>
+        <span class="ex-env-seal" aria-hidden="true"></span>
+      </button>
+    </span>
+    <span class="ex-env-tip" id="envTip">你有一封密信</span>
+    <button type="button" class="ex-btn gold small" id="envOpenBtn">拆开</button>
+    <button type="button" class="ex-env-close" id="envClose" aria-label="先不看">×</button>
+  </div>
+
+  <dialog class="ex-dialog ex-letter-dlg" id="letterDlg">
+    <div class="ex-letter" id="letterPaper"></div>
+    <div class="ex-dlg-actions"><button type="button" class="ex-btn" data-close>收起来</button></div>
+  </dialog>
+
+  <dialog class="ex-dialog ex-compose-dlg" id="composeDlg">
+    <div class="ex-letter ex-compose" id="composePaper">
+      <div class="l-head"><b>写 密 信</b><span class="c-to">给 <span id="composeTo"></span></span></div>
+      <textarea id="composeText" maxlength="100" rows="5" placeholder="想跟 TA 说点什么…"></textarea>
+      <div class="c-row"><span class="c-sign" id="composeSign"></span><span class="ex-count" id="composeCount">0/100</span></div>
+      <p class="c-hint">可以写假消息骗人，但不能打广告、骂人、说网站不好，发出前会由 AI 审核。</p>
+      <p class="c-msg" id="composeMsg" hidden></p>
+    </div>
+    <div class="ex-dlg-actions"><button type="button" class="ex-btn ghost" data-close>算了</button><button type="button" class="ex-btn gold" id="composeSend">寄出</button></div>
+  </dialog>
+
+  <!-- 每日签到：新的一天第一次上线自动弹，领 5000 积分（服务器记，一人一天一次） -->
+  <dialog class="ex-dialog ex-checkin-dlg" id="checkinDlg">
+    <header class="ex-dlg-head"><h2>每日签到</h2><button type="button" class="ex-x" data-close aria-label="关闭">×</button></header>
+    <div class="ex-checkin">
+      <p class="ex-checkin-who" id="ckWho">今天也来交易所看看</p>
+      <div class="ex-checkin-coin" aria-hidden="true">
+        <span class="ck-coin">₱</span>
+        <span class="ck-amount" id="ckAmount">+5000</span>
+      </div>
+      <p class="ex-checkin-note">每天第一次上线可以领 <b id="ckPoints">5000</b> 积分，当天已经领过就不能再领啦。</p>
+      <p class="ex-checkin-meta"><span id="ckStreak">连续签到 1 天</span> · <span id="ckTotal">累计 1 天</span> · <span id="ckDay"></span></p>
+      <p class="ex-checkin-msg" id="ckMsg" hidden></p>
+      <div class="ex-dlg-actions">
+        <button type="button" class="ex-btn ghost" data-close>等下再领</button>
+        <button type="button" class="ex-btn gold" id="ckClaim">领取签到奖励</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="ex-dialog ex-rules-dlg" id="rulesDlg">
+    <header class="ex-dlg-head"><h2>游戏规则</h2><button type="button" class="ex-x" data-close aria-label="关闭">×</button></header>
+    <div class="ex-rules">
+      <button type="button" class="ex-btn gold ex-rules-tour" id="rulesTour">从头看新手教学</button>
+      <div class="ex-rules-honest">
+        <p><b>价格是服务器随机生成的，不是真实行情。</b>四种「方块货币」都是游戏里编出来的，跟任何真实市场都没关系。</p>
+        <p><b>新闻、小道消息和密信都是游戏里的角色写的，可能是假的。</b>小道消息旁边的命中率是这个消息源真实的历史记录。</p>
+        <p><b>只能用免费积分。</b>付费积分一分都不会被扣。</p>
+        <p><b>纯游戏，不构成投资建议。</b>长期玩下来大多数人是亏的（点差和强平费都是成本），当个乐子就好。</p>
+        <p><button type="button" class="ex-link ex-link-left" data-disclaimer>看完整免责声明›</button></p>
+      </div>
+      <details class="ex-rules-sec" open>
+        <summary>怎么玩</summary>
+        <ul>
+          <li><b>交易时间</b>每天 09:00–22:00（北京时间）。22:00 所有持仓按收盘价自动平仓。夜里也会出新闻，第二天开盘价格会直接跳过去。</li>
+          <li><b>做多</b>觉得会涨就做多：按「买入价」开仓，按「卖出价」平仓。</li>
+          <li><b>做空</b>觉得会跌就做空：按「卖出价」开仓，按「买入价」平仓。</li>
+          <li><b>点差</b>买入价比卖出价高一点，这个差就是你的成本，一开仓就先亏这一点。下界合金 &gt; 钻石 &gt; 金锭 &gt; 绿宝石；20:30 就业报告前后 2 分钟、大新闻刚出来的 1 分钟、收盘前 5 分钟，点差会变大。</li>
+          <li><b>杠杆</b>可选 1、2、5、10、20 倍，默认 5 倍。5 倍就是价格动 1%，你的盈亏动 5%。</li>
+          <li><b>保证金</b>每单 50–5000 免费积分，最多同时持有 3 单。</li>
+          <li><b>爆仓</b>亏到只剩保证金的 20% 时自动平仓，剩下的 20% 作为强平费不退。最多亏掉这一单的保证金，不会倒扣。</li>
+          <li><b>止损 / 止盈</b>可以不设。价格碰到你设的价位就自动平仓；如果价格是跳过去的，就按跳过去的价格成交。</li>
+          <li><b>每日上限</b>一天赚到 20,000 之后只能平仓，不能再开新仓，第二天恢复。</li>
+          <li><b>你的单不影响价格</b>谁下多大的单，价格都不会因此变化。</li>
+        </ul>
+      </details>
+      <details class="ex-rules-sec">
+        <summary>消息</summary>
+        <ul>
+          <li><b>官方公告</b>一定是真的，发布那一刻价格就跳过去。</li>
+          <li><b>村民就业报告</b>每天 20:30 发布，时间大家都知道，方向谁也不知道，波动大。</li>
+          <li><b>小道消息</b>来自有名有姓的消息源，看命中率判断。刚出来时价格往往反应过头，之后会回一点；5–60 分钟后会盖章「证实」或「辟谣」。</li>
+          <li><b>密信</b>好兄弟偷偷写给你的，开头说「这事我只跟你一个人说了」——但别人可能也收到了。准不准只看是哪个好兄弟写的，事后会盖章「应验」或「打脸」。</li>
+          <li><b>玩家来信</b>交易大厅里的其他玩家也能给你写密信，没有印章，真假自己判断。</li>
+        </ul>
+      </details>
+      <details class="ex-rules-sec">
+        <summary>聊天</summary>
+        <ul>
+          <li>名字用的就是你的登录账号名，别人能认出是你；名字右边是这个人今天在交易所的盈亏，系统算的，改不了。</li>
+          <li>聊天每分钟只能发一条、每条最多 20 字；可以点别人头像给 TA 写密信（最多 100 字）。可以放假消息，但打广告、骂人、说网站不好、聊政治的内容会被 AI 拦下。</li>
+          <li>今天下过单才能发言。刚发出去的话先显示「审核中」，AI 审核通过后别人才看得到。休市时聊天只能看。</li>
+          <li>聊天里的话可能是骗你的。不能发链接、联系方式、买卖积分或账号，违规会被禁言。看到骗子点「举报」。</li>
+        </ul>
+      </details>
+    </div>
+    <div class="ex-dlg-actions"><button type="button" class="ex-btn gold" data-close>知道了</button></div>
+  </dialog>
+
+  <dialog class="ex-dialog ex-rules-dlg ex-disc-dlg" id="disclaimerDlg">
+    <header class="ex-dlg-head"><h2>免责声明</h2><button type="button" class="ex-x" data-close aria-label="关闭">×</button></header>
+    <div class="ex-rules ex-disc">
+      <p class="ex-disc-lead">「就留美模拟器」是 AutoMods 网站里用免费积分玩的小游戏。玩之前请看清楚下面几条：</p>
+      <ul>
+        <li><b>只是游戏，不是交易平台。</b>这里不提供任何真实的股票、外汇、期货、数字货币或其他金融产品的买卖，也不是任何交易平台的入口。</li>
+        <li><b>新闻和人物都是虚构的。</b>官方公告、小道消息、密信、「好兄弟」、各个公会和机构，全是游戏编出来的，如有雷同纯属巧合。小道消息和密信本来就可能是假的。</li>
+        <li><b>只用免费积分，不涉及真钱。</b>只能用免费积分玩，充值买的积分一分都不会被扣，也没有往游戏里充钱的入口。游戏里赢到的仍然是站内免费积分，不能换成现金、不能提现、不能转给别人。</li>
+        <li><b>玩家说的话只代表他自己。</b>交易大厅和玩家密信里的内容是玩家发的，不代表本站观点。任何人说能「带你赚积分」「卖积分」「拉你进内部群」，都是骗子，不要相信，也不要私下转账。</li>
+        <li><b>原创小游戏。</b>本游戏由 AutoMods 自己制作，跟任何动画、漫画、游戏作品及其作者、版权方都没有关联，也没有得到它们的授权或赞助。</li>
+        <li><b>规则可能调整。</b>本站可能根据运营情况调整规则，或者暂停、关闭这个游戏；如果因为系统故障出现明显错误的结果，本站会按实际情况更正。</li>
+      </ul>
+      <div class="ex-disc-health">
+        <b>健康游戏忠告</b>
+        <p>抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。<br />适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。</p>
+        <p>未成年人请在家长同意下适度游戏。</p>
+      </div>
+    </div>
+    <div class="ex-dlg-actions"><button type="button" class="ex-btn ghost" data-rules>看游戏规则</button><button type="button" class="ex-btn gold" data-close>知道了</button></div>
+  </dialog>
+
+  <dialog class="ex-dialog ex-login-dlg" id="loginDlg">
+    <header class="ex-dlg-head"><h2>登录</h2><button type="button" class="ex-x" data-close aria-label="关闭">×</button></header>
+    <div class="wechat-login" id="exWechatLogin"></div>
+  </dialog>
+
+  <div class="ex-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="session-keepalive.js?v=0905login"></script>
+  <script src="wechat-auth.js?v=20261121d"></script>
+  <script src="exchange.js?v=20261122b"></script>
+  <script src="tour.js?v=20261115a"></script>
+</body>
+</html>
