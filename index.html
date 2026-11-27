@@ -6,10 +6,9 @@
   <title>就留美模拟器 · AutoMods</title>
   <meta name="description" content="就留美模拟器：用免费积分玩的模拟交易小游戏，绿宝石、金锭、钻石、下界合金四种方块货币，做多做空、看新闻、听小道消息。价格由服务器随机生成，不是真实行情，纯属游戏。" />
   <meta name="theme-color" content="#f8faf7" />
-  <link rel="icon" type="image/png" href="images/"honghemc/blockforge-logo.png?v=2" />
+  <link rel="icon" type="image/png" href="images/honghemc/blockforge-logo.png?v=2" />
   <script src="skin.js?v=0904skin"></script>
   <link rel="stylesheet" href="tokens.css?v=3f9e0d7c3f" />
-  <script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
   <link rel="stylesheet" href="wechat-auth.css?v=7e21936764" />
   <link rel="stylesheet" href="exchange.css?v=20261122b" />
   <link rel="stylesheet" href="tour.css?v=20261115c" />
@@ -248,6 +247,25 @@
           <div class="ex-news-list" id="newsList"></div>
           <button type="button" class="ex-jump" id="newsJump" hidden>有新消息 ↑</button>
         </section>
+
+        <section class="ex-panel ex-chat-panel" data-view="chat" aria-label="聊天" id="chatPanel">
+          <header class="ex-ph">
+            <h2>交易大厅</h2>
+            <small class="ex-chat-new" id="chatNew" hidden></small>
+            <button type="button" class="ex-fold" id="chatFold" aria-expanded="true" title="收起聊天">收起</button>
+          </header>
+          <p class="ex-chat-tip" id="chatTip" hidden><span>点头像给 TA 写密信 · 右边是今天盈亏</span><button type="button" id="chatTipX" aria-label="知道了，不再提示">×</button></p>
+          <div class="ex-chat-list" id="chatList"></div>
+          <button type="button" class="ex-jump down" id="chatJump" hidden>新消息 ↓</button>
+          <form class="ex-chat-form" id="chatForm" autocomplete="off">
+            <p class="ex-chat-hint" id="chatHint" hidden></p>
+            <div class="ex-chat-row">
+              <input id="chatInput" type="text" maxlength="20" placeholder="一分钟一句，最多 20 字" enterkeyhint="send" />
+              <span class="ex-count" id="chatCount">0/20</span>
+              <button type="submit" class="ex-btn" id="chatSend">发送</button>
+            </div>
+          </form>
+        </section>
       </div>
     </main>
   </div>
@@ -261,7 +279,7 @@
   <nav class="ex-tabbar" id="tabbar" data-tour="intel" aria-label="页面切换">
     <button type="button" data-goto="trade" class="on"><i class="tb-trade" aria-hidden="true"></i>交易</button>
     <button type="button" data-goto="news"><i class="tb-news" aria-hidden="true"></i>新闻<em class="ex-badge" id="tbNews" hidden>0</em></button>
-
+    <button type="button" data-goto="chat"><i class="tb-chat" aria-hidden="true"></i>聊天<em class="ex-badge" id="tbChat" hidden>0</em></button>
     <button type="button" data-goto="board"><i class="tb-board" aria-hidden="true"></i>榜单</button>
     <button type="button" data-goto="mail"><i class="tb-mail" aria-hidden="true"></i>信箱<em class="ex-badge" id="tbMail" hidden>0</em></button>
   </nav>
@@ -353,6 +371,15 @@
           <li><b>玩家来信</b>交易大厅里的其他玩家也能给你写密信，没有印章，真假自己判断。</li>
         </ul>
       </details>
+      <details class="ex-rules-sec">
+        <summary>聊天</summary>
+        <ul>
+          <li>名字用的就是你的登录账号名，别人能认出是你；名字右边是这个人今天在交易所的盈亏，系统算的，改不了。</li>
+          <li>聊天每分钟只能发一条、每条最多 20 字；可以点别人头像给 TA 写密信（最多 100 字）。可以放假消息，但打广告、骂人、说网站不好、聊政治的内容会被 AI 拦下。</li>
+          <li>今天下过单才能发言。刚发出去的话先显示「审核中」，AI 审核通过后别人才看得到。休市时聊天只能看。</li>
+          <li>聊天里的话可能是骗你的。不能发链接、联系方式、买卖积分或账号，违规会被禁言。看到骗子点「举报」。</li>
+        </ul>
+      </details>
     </div>
     <div class="ex-dlg-actions"><button type="button" class="ex-btn gold" data-close>知道了</button></div>
   </dialog>
@@ -387,7 +414,6 @@
 
   <script src="session-keepalive.js?v=0905login"></script>
   <script src="wechat-auth.js?v=20261121d"></script>
-  <script src="toy-auth.js"?v=20261127a"></script>
   <script src="exchange.js?v=20261122b"></script>
   <script src="tour.js?v=20261115a"></script>
 </body>
