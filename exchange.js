@@ -220,9 +220,10 @@
     return faceCache[seed];
   }
   function playerAvatar(key, name, url) {
-    // B站头像：toy.getUserProfile 给的 avatar 是完整图片地址，直接铺满圆框
-    if (typeof url === 'string' && /^(https?:)?\/\//.test(url)) {
-      const src = url.indexOf('//') === 0 ? 'https:' + url : url;
+    // B站头像：avatar / avatar_url 可能是完整图片地址（带不带协议都行），直接铺满圆框
+    const u = (typeof url === 'string' && url) || (typeof key === 'string' && (/^https?:/.test(key) || key.indexOf('//') === 0) ? key : '');
+    if (u) {
+      const src = u.indexOf('//') === 0 ? 'https:' + u : u;
       return `<span class="ex-av ex-pa img-ok photo" style="background-image:url('${esc(src)}')"></span>`;
     }
     const k = key || '';
@@ -2118,7 +2119,7 @@
     if (w && w.name) {
       wc.className = 'ex-warrior';
       wc.title = `${dayTxt}亏得最多的人，向勇士致敬`;
-      wc.innerHTML = `<span class="medal" aria-hidden="true">FX</span><span class="wl">${dayTxt} FX 战士<small>（亏最多的勇士）</small>：</span><b title="${esc(w.name)}">${esc(w.name)}</b><em>${fmtSigned(-Math.abs(num(w.lost)))}</em>`;
+      wc.innerHTML = `<span class="medal" aria-hidden="true">FX</span><span class="wl">${dayTxt} FX 战士<small>（亏最多的勇士）</small>：</span>${playerAvatar(w.avatar, w.name)}<b title="${esc(w.name)}">${esc(w.name)}</b><em>${fmtSigned(-Math.abs(num(w.lost)))}</em>`;
     } else {
       wc.className = 'ex-warrior empty';
       wc.title = '';
@@ -2132,7 +2133,7 @@
     // 只留总营收榜（11-15 站长：爆仓榜删掉）；数 = 当天所有平仓单盈亏加起来
     const rows = Array.isArray(b.profit) ? b.profit : [];
     const total = Math.min(20, rows.length);
-    host.innerHTML = rows.length ? rows.slice(0, lim).map((r, i) => `<li class="${r.name === myName ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><b class="${sgnCls(num(r.pnl))}">${fmtSigned(r.pnl)}</b></li>`).join('')
+    host.innerHTML = rows.length ? rows.slice(0, lim).map((r, i) => `<li class="${r.name === myName ? 'me' : ''}"><span class="rk">${i + 1}</span>${playerAvatar(r.avatar, r.name)}<span class="nm">${esc(r.name)}</span><b class="${sgnCls(num(r.pnl))}">${fmtSigned(r.pnl)}</b></li>`).join('')
       : '<li><span class="rk">-</span><span class="nm">还没有人上榜</span><b></b></li>';
     const more = $('#boardMore');
     more.hidden = total <= 5;
