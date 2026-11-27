@@ -70,6 +70,9 @@
      小工具
      ------------------------------------------------------------------ */
   const $ = (s, root) => (root || document).querySelector(s);
+
+  // 聊天板块已整体移除：DOM 不在时所有聊天逻辑静默跳过
+  const CHAT_ON = !!document.getElementById('chatPanel');
   const $$ = (s, root) => Array.from((root || document).querySelectorAll(s));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1774,10 +1777,10 @@
       ${!m.mine && pub ? `<button type="button" class="rep" data-rep="${esc(m.id)}"${reported ? ' disabled' : ''}>${reported ? '已举报' : '举报'}</button>` : ''}
     </div>`;
   }
-  function chatNearBottom() { const el = $('#chatList'); return el.scrollHeight - el.scrollTop - el.clientHeight < 60; }
-  function chatToBottom() { const el = $('#chatList'); el.scrollTop = el.scrollHeight; $('#chatJump').hidden = true; }
+  function chatNearBottom() { if (!CHAT_ON) return true; const el = $('#chatList'); return el.scrollHeight - el.scrollTop - el.clientHeight < 60; }
+  function chatToBottom() { if (!CHAT_ON) return; const el = $('#chatList'); el.scrollTop = el.scrollHeight; $('#chatJump').hidden = true; }
   const chatEmptyHtml = '<div class="ex-msg sys">今天还没人说话。今天下过单的人才能发言。</div>';
-  async function loadChat(full) {
+  async function loadChat(full) { if (!CHAT_ON) return;
     let last = -Infinity;
     for (const m of S.chat) if (m.id != null && Number(m.id) > last) last = Number(m.id);
     const whole = full || !S.chatReady || !Number.isFinite(last);
@@ -1788,7 +1791,7 @@
       .filter((m) => m && (m.id != null || m.ref != null)).map(normMsg).filter((m) => m.id != null || m.mine);
     applyChat(arr, whole);
   }
-  function applyChat(arr, whole) {
+  function applyChat(arr, whole) { if (!CHAT_ON) return;
     const host = $('#chatList');
     const byKey = new Map(S.chat.map((m) => [m.key, m]));
     const before = S.chat.map((m) => m.key);
@@ -1842,7 +1845,7 @@
     }
     if (othersNew) bumpBadge('chat', othersNew);
   }
-  function renderChatForm() {
+  function renderChatForm() { if (!CHAT_ON) return;
     const me = S.me || {};
     const input = $('#chatInput'), hint = $('#chatHint');
     let why = '';
@@ -1862,7 +1865,7 @@
     input.placeholder = locked ? (S.open ? '现在还不能发言' : '休市中，只能看') : `一分钟一句，最多 ${CHAT_MAX} 字`;
     updateChatCooldown(locked);
   }
-  function updateChatCooldown(locked) {
+  function updateChatCooldown(locked) { if (!CHAT_ON) return;
     const send = $('#chatSend');
     if (locked === undefined) locked = $('#chatInput').disabled;
     const left = Math.ceil((S.chatCooldownUntil - Date.now()) / 1000);
@@ -1870,7 +1873,7 @@
     if (left > 0) { send.disabled = locked; send.classList.add('cool'); send.setAttribute('aria-disabled', 'true'); send.textContent = left + ' 秒'; send.title = '一分钟只能发一条'; }
     else { send.classList.remove('cool'); send.removeAttribute('aria-disabled'); send.disabled = locked || !$('#chatInput').value.trim(); send.textContent = '发送'; send.title = ''; }
   }
-  function updateChatCount() {
+  function updateChatCount() { if (!CHAT_ON) return;
     const v = $('#chatInput').value;
     const n = [...v].length;
     const c = $('#chatCount');
@@ -1879,7 +1882,7 @@
     updateChatCooldown();
   }
   let sendingChat = false;
-  async function sendChat(e) {
+  async function sendChat(e) { if (!CHAT_ON) return;
     e.preventDefault();
     if (sendingChat) return;
     const input = $('#chatInput');
@@ -2428,7 +2431,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     $$('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.goto === v));
     S.badges[v] = 0;
     if (v === 'news') $('#tbNews').hidden = true;
-    if (v === 'chat') $('#tbChat').hidden = true;
+    if (v === 'chat') { const tb = $('#tbChat'); if (tb) tb.hidden = true; }
     if (isPhone()) {
       window.scrollTo(0, 0);
       requestAnimationFrame(() => {
@@ -2479,7 +2482,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
   /* ------------------------------------------------------------------
      交易大厅：电脑上可以收成一行（标题显示「3 条新消息」）；第一次看聊天时一行灰色提示
      ------------------------------------------------------------------ */
-  function renderChatFold() {
+  function renderChatFold() { if (!CHAT_ON) return;
     const panel = $('#chatPanel');
     panel.classList.toggle('folded', fold.chat);
     const b = $('#chatFold');
@@ -2490,14 +2493,14 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     nw.hidden = !(fold.chat && S.chatUnseen > 0);
     nw.textContent = (S.chatUnseen > 99 ? '99+' : S.chatUnseen) + ' 条新消息';
   }
-  function setChatFold(folded) {
+  function setChatFold(folded) { if (!CHAT_ON) return;
     fold.chat = !!folded;
     saveFold();
     if (!fold.chat) S.chatUnseen = 0;
     renderChatFold();
     if (!fold.chat) requestAnimationFrame(chatToBottom);
   }
-  function renderChatTip() {
+  function renderChatTip() { if (!CHAT_ON) return;
     $('#chatTip').hidden = !!store.get('exch.chatHint', 0);
   }
 
@@ -2690,6 +2693,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     });
     $('#newsJump').onclick = () => { $('#newsList').scrollTop = 0; $('#newsJump').hidden = true; };
     $('#newsList').addEventListener('scroll', (e) => { if (e.target.scrollTop < 20) $('#newsJump').hidden = true; }, { passive: true });
+    if (CHAT_ON) {
     $('#chatJump').onclick = chatToBottom;
     $('#chatList').addEventListener('scroll', () => { if (chatNearBottom()) $('#chatJump').hidden = true; }, { passive: true });
     $('#chatList').addEventListener('click', (e) => {
@@ -2698,9 +2702,11 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
       const w = e.target.closest('[data-write]');
       if (w) openCompose(w.dataset.write);
     });
+    }
     $('#composeText').addEventListener('input', () => { updateComposeCount(); if (!$('#composeMsg').classList.contains('ok')) composeMsg('', ''); });
     $('#composeSend').onclick = sendCompose;
     $('#mailTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-mtab]'); if (!b) return; S.mailTab = b.dataset.mtab; renderLetters(); if (S.mailTab === 'sent') refresh('sent'); });
+    if (CHAT_ON) {
     $('#chatForm').addEventListener('submit', sendChat);
     // 回车自己处理：按钮在冷却 / 空输入时浏览器不会触发表单提交；拼音输入法选词的回车不算
     $('#chatInput').addEventListener('keydown', (e) => {
@@ -2711,6 +2717,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     $('#chatInput').addEventListener('input', updateChatCount);
     $('#chatInput').addEventListener('focus', () => { if (isPhone()) document.body.classList.add('ex-kb'); });
     $('#chatInput').addEventListener('blur', () => document.body.classList.remove('ex-kb'));
+    }
     $('#votesList').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (!b) return; vote(b.closest('.ex-vote').dataset.inst, b.dataset.vote); });
     $('#boardDay').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (!b || b.dataset.day === S.boardDay) return; S.boardDay = b.dataset.day; renderBoard(); refresh('board'); });
     $('#boardMore').onclick = () => { S.boardAll = !S.boardAll; renderBoard(); };
@@ -2735,9 +2742,11 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
       closeDialog($('#rulesDlg'));
       if (!startTour()) toast('新手教学还没加载出来，刷新页面再试');
     };
+    if (CHAT_ON) {
     // 聊天：电脑上可以收起；第一次看聊天的提示，关了不再出
     $('#chatFold').onclick = () => setChatFold(!fold.chat);
     $('#chatTipX').onclick = () => { store.set('exch.chatHint', 1); renderChatTip(); };
+    }
     $('#tabbar').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) setView(b.dataset.goto); });
     $('#themeToggle').onclick = () => {
       const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -2810,6 +2819,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     bind();
     let v = 'trade';
     try { v = sessionStorage.getItem('exch.view') || 'trade'; } catch (_) { /* noop */ }
+  if (!['trade', 'news', 'board', 'mail'].includes(v)) v = 'trade';
     setView(['trade', 'news', 'chat', 'board', 'mail'].includes(v) ? v : 'trade');
     setCommTab(fold.comm);
     renderChatFold();
