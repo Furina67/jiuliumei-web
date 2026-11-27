@@ -219,7 +219,12 @@
     faceCache[seed] = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
     return faceCache[seed];
   }
-  function playerAvatar(key, name) {
+  function playerAvatar(key, name, url) {
+    // B站头像：toy.getUserProfile 给的 avatar 是完整图片地址，直接铺满圆框
+    if (typeof url === 'string' && /^(https?:)?\/\//.test(url)) {
+      const src = url.indexOf('//') === 0 ? 'https:' + url : url;
+      return `<span class="ex-av ex-pa img-ok photo" style="background-image:url('${esc(src)}')"></span>`;
+    }
     const k = key || '';
     const ok = k && artLoaded.has(k);
     return `<span class="ex-av ex-pa${ok ? ' img-ok' : ''}" style="background-image:${ok ? 'none' : pixFace(key || name)}">${k ? art(k) : ''}</span>`;
@@ -792,10 +797,10 @@
     chip.hidden = !show;
     if (!chip.dataset.key && !show) return;
     if (!show) { av.innerHTML = ''; nm.textContent = ''; chip.dataset.key = ''; return; }
-    const sig = `${me.name}|${me.avatar || ''}`;
+    const sig = `${me.name}|${me.avatar || ''}|${me.avatar_url || ''}`;
     if (chip.dataset.key === sig) return;
     chip.dataset.key = sig;
-    av.innerHTML = playerAvatar(me.avatar, me.name);
+    av.innerHTML = playerAvatar(me.avatar, me.name, me.avatar_url);
     nm.textContent = me.name;
     nm.title = '登录账号：' + me.name;
   }

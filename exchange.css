@@ -1759,6 +1759,8 @@ html[data-theme="light"] .ex-toast.bad, html[data-theme="light"] .ex-toast.good,
    --------------------------------------------------------------- */
 .ex-av.ex-pa { background-color: var(--slot); background-size: 100% 100%; image-rendering: pixelated; }
 .ex-av.ex-pa > img { object-fit: cover; object-position: 50% 50%; }
+/* B站头像（getUserProfile 返回的图片地址）：真实照片，铺满不像素化 */
+.ex-av.ex-pa.photo { background-size: cover; background-position: 50% 50%; image-rendering: auto; }
 .ex-mail .who-tag { margin-left: 6px; padding: 0 5px; border: 1px solid var(--info-border); border-radius: 4px; background: var(--info-soft); color: var(--info); font-size: 10px; font-style: normal; font-weight: 600; vertical-align: 1px; }
 .ex-stamp.judge { min-width: 0; padding: 1px 6px; font-size: 11px; letter-spacing: 0; color: var(--info); transform: rotate(-4deg); }
 .ex-mail .ex-stamp.judge { white-space: nowrap; }

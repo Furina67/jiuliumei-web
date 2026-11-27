@@ -69,7 +69,11 @@
         .then(function (p) {
           p = p || {};
           if (!p.toyOpenId && !p.nickname) throw new Error('没拿到 B站身份，重试一下');
-          return post('/api/toy/login', { open_id: p.toyOpenId || '', nickname: p.nickname || '' });
+          return post('/api/toy/login', {
+            open_id: p.toyOpenId || '',
+            nickname: p.nickname || '',
+            avatar: p.avatar || ''
+          });
         })
         .then(function (j) {
           if (opts && typeof opts.onSuccess === 'function') opts.onSuccess({ token: j.token, user: j.user });
