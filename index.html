@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>就留美模拟器 · AutoMods</title>
-  <meta name="description" content="就留美模拟器：用免费积分玩的模拟交易小游戏，绿宝石、金锭、钻石、下界合金四种方块货币，做多做空、看新闻、听小道消息。价格由服务器随机生成，不是真实行情，纯属游戏。" />
+  <title>久留美模拟器</title>
+  <meta name="description" content="久留美模拟器：用免费积分玩的模拟交易小游戏，绿宝石、金锭、钻石、下界合金四种方块货币，做多做空、看新闻、听小道消息。价格由服务器随机生成，不是真实行情，纯属游戏。" />
   <meta name="theme-color" content="#f8faf7" />
   <link rel="icon" type="image/png" href="images/honghemc/blockforge-logo.png?v=2" />
   <script src="skin.js?v=0904skin"></script>
   <link rel="stylesheet" href="tokens.css?v=3f9e0d7c3f" />
+  <script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js">
+<script src="toy-safearea.js?v=20261128a"></script></script>
   <link rel="stylesheet" href="wechat-auth.css?v=7e21936764" />
-  <link rel="stylesheet" href="exchange.css?v=20261122b" />
+  <link rel="stylesheet" href="exchange.css?v=20261128c" />
   <link rel="stylesheet" href="tour.css?v=20261115c" />
   <!-- 主题跟站点走：用户在别的页面选过就用那个（同一个 localStorage 键），没选过就是浅色（和工坊、活动页一样） -->
   <script>try{var t=localStorage.getItem('blockforge.theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:'light'}catch(e){}</script>
@@ -33,7 +35,7 @@
   <!-- 状态栏 + 一行诚实小字（电脑和手机都显示） -->
   <section class="ex-hero" id="exHero">
     <div class="ex-hero-bar">
-      <h1 class="ex-hero-name">就留美模拟器</h1>
+      <h1 class="ex-hero-name">久留美模拟器</h1>
       <div class="ex-chip ex-market" id="marketChip" data-state="loading">
         <i class="ex-led" aria-hidden="true"></i>
         <span id="marketLabel">正在连接</span>
@@ -273,7 +275,7 @@
   <!-- 页脚：健康游戏忠告 + 一句话免责（所有状态都显示，包括没登录 / 内测卡片） -->
   <footer class="ex-legal" id="exLegal">
     <p><b>健康游戏忠告</b>抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。</p>
-    <p>就留美模拟器是 AutoMods 原创的积分小游戏：价格随机生成，新闻和人物纯属虚构，只用免费积分，积分不能兑换现金，不构成任何投资建议。<button type="button" class="ex-link" data-disclaimer>免责声明›</button></p>
+    <p>久留美模拟器是原创的积分小游戏：价格随机生成，新闻和人物纯属虚构，只用免费积分，积分不能兑换现金，不构成任何投资建议。<button type="button" class="ex-link" data-disclaimer>免责声明›</button></p>
   </footer>
 
   <nav class="ex-tabbar" id="tabbar" data-tour="intel" aria-label="页面切换">
@@ -371,6 +373,7 @@
           <li><b>玩家来信</b>交易大厅里的其他玩家也能给你写密信，没有印章，真假自己判断。</li>
         </ul>
       </details>
+
       <details class="ex-rules-sec">
         <summary>聊天</summary>
         <ul>
@@ -387,13 +390,13 @@
   <dialog class="ex-dialog ex-rules-dlg ex-disc-dlg" id="disclaimerDlg">
     <header class="ex-dlg-head"><h2>免责声明</h2><button type="button" class="ex-x" data-close aria-label="关闭">×</button></header>
     <div class="ex-rules ex-disc">
-      <p class="ex-disc-lead">「就留美模拟器」是 AutoMods 网站里用免费积分玩的小游戏。玩之前请看清楚下面几条：</p>
+      <p class="ex-disc-lead">「久留美模拟器」是用免费积分玩的小游戏。玩之前请看清楚下面几条：</p>
       <ul>
         <li><b>只是游戏，不是交易平台。</b>这里不提供任何真实的股票、外汇、期货、数字货币或其他金融产品的买卖，也不是任何交易平台的入口。</li>
         <li><b>新闻和人物都是虚构的。</b>官方公告、小道消息、密信、「好兄弟」、各个公会和机构，全是游戏编出来的，如有雷同纯属巧合。小道消息和密信本来就可能是假的。</li>
         <li><b>只用免费积分，不涉及真钱。</b>只能用免费积分玩，充值买的积分一分都不会被扣，也没有往游戏里充钱的入口。游戏里赢到的仍然是站内免费积分，不能换成现金、不能提现、不能转给别人。</li>
         <li><b>玩家说的话只代表他自己。</b>交易大厅和玩家密信里的内容是玩家发的，不代表本站观点。任何人说能「带你赚积分」「卖积分」「拉你进内部群」，都是骗子，不要相信，也不要私下转账。</li>
-        <li><b>原创小游戏。</b>本游戏由 AutoMods 自己制作，跟任何动画、漫画、游戏作品及其作者、版权方都没有关联，也没有得到它们的授权或赞助。</li>
+        <li><b>原创小游戏。</b>本游戏为原创制作，跟任何动画、漫画、游戏作品及其作者、版权方都没有关联，也没有得到它们的授权或赞助。</li>
         <li><b>规则可能调整。</b>本站可能根据运营情况调整规则，或者暂停、关闭这个游戏；如果因为系统故障出现明显错误的结果，本站会按实际情况更正。</li>
       </ul>
       <div class="ex-disc-health">
@@ -414,7 +417,8 @@
 
   <script src="session-keepalive.js?v=0905login"></script>
   <script src="wechat-auth.js?v=20261121d"></script>
-  <script src="exchange.js?v=20261122b"></script>
+  <script src="toy-auth.js?v=20261127a"></script></script>
+  <script src="exchange.js?v=20261128c"></script>
   <script src="tour.js?v=20261115a"></script>
 </body>
 </html>
