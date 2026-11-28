@@ -1,4 +1,4 @@
-/* AutoMods 共享设计令牌
+/* 共享设计令牌
  *
  * 在这个文件出现之前，simple / profile / recharge / studio / activity /
  * workbench 每张样式表都自带一套 :root，同名变量取值互不相同——光"主绿"
