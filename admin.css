@@ -1,4 +1,4 @@
-/* 就留美模拟器 · admin.css
+/* 久留美模拟器 · admin.css
    管理后台。样式全部从 /tokens.css 的语义令牌派生，浅深色自动跟随 data-theme，
    不引 exchange.css（避免和游戏页那 1800 行互相干扰）。类名统一前缀 .ad-。 */
 
