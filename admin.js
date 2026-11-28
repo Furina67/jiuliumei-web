@@ -1,4 +1,4 @@
-/* 就留美模拟器 · admin.js
+/* 久留美模拟器 · admin.js
  *
  * 管理后台（纯静态页面，不用构建、不轮询，全部手动刷新）。
  * 只碰三个接口：
@@ -160,7 +160,7 @@
       $('#setupQr').innerHTML = j.qr_svg ||
         '<p class="ad-hint">（服务器没装 qrcode 包，只能手输下面这串密钥）</p>';
       $('#setupSecret').textContent = j.secret || '';
-      $('#setupAccount').textContent = (j.issuer || '就留美模拟器') + ' / ' + (j.account || 'admin');
+      $('#setupAccount').textContent = (j.issuer || '久留美模拟器') + ' / ' + (j.account || 'admin');
       if ($('#setupUser')) $('#setupUser').value = j.username || AUTH.username || 'admin';
       $('#setupOtpLink').href = j.otpauth || '#';
       if (j.store) $('#setupStore').textContent = j.store;
