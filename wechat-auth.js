@@ -1,4 +1,4 @@
-/* 演示替身：线上这里是 AutoMods 的微信扫码登录组件。
+/* 演示替身：线上这里是微信扫码登录组件。
  * 页面只用到 window.BlockForgeWechatLogin.mount(host, { onSuccess })。
  *
  * 两种模式由后端 GET /api/auth/config 决定：
