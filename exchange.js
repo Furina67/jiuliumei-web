@@ -276,6 +276,7 @@
     newsFilter: 'all',
     newsFullAt: 0,
     wantFullNews: false,
+    newsLocked: null,        // null=还没判定；true=未关注锁住；false=可看
     chatFullAt: 0,
     wantFullChat: false,
     todayAt: 0,
@@ -1653,8 +1654,73 @@
       ${src}${more}
     </article>`;
   }
+  /* ------------------------------------------------------------------
+     小道消息上锁：没关注作者看不到市场消息
+     - B站 Toy 内用 SDK 的 getAuthorRelation 判定；普通浏览器没有关注概念，直接可看
+     - 进页面先判定一次：已关注就直接解锁，不闪锁页
+     ------------------------------------------------------------------ */
+  const AUTHOR_MID = String(window.JSMS_AUTHOR_MID || '3493075773033124');
+  const LOCK_REASON = { not_logged_in: '请先在 B站 登录账号再来哦', unsupported: '当前环境不支持关注检测', http_error: '关注状态读取失败，稍后再试' };
+  function lockHint(msg) { const el = $('#newsLockHint'); if (el) el.textContent = msg || ''; }
+  async function toyRelationAble() {
+    const t = window.toy;
+    if (!t || typeof t.getAuthorRelation !== 'function') return false;
+    if (typeof t.isSupport !== 'function') return true;
+    try { return !!(await t.isSupport('getAuthorRelation')); } catch (_) { return false; }
+  }
+  function applyNewsLock() {
+    const locked = S.newsLocked !== false;
+    const lock = $('#newsLock'), list = $('#newsList'), filt = $('#newsFilter');
+    if (lock) lock.hidden = !locked;
+    if (list) list.hidden = locked;
+    if (filt) filt.hidden = locked;
+    if (locked) {
+      if (list) list.innerHTML = '';
+      const tb = $('#tbNews'); if (tb) tb.hidden = true;
+      const jump = $('#newsJump'); if (jump) jump.hidden = true;
+    }
+    document.body.classList.toggle('ex-news-locked', locked);
+    if (!locked) renderNews();
+  }
+  async function checkNewsFollow(reload) {
+    let locked = true;
+    if (!(await toyRelationAble())) {
+      locked = false;                      // 普通浏览器（Pages）没有 B站 关注概念
+    } else {
+      try {
+        const r = await window.toy.getAuthorRelation();
+        locked = !(r && r.status === 'ok' && r.data && r.data.isFollowing === true);
+        lockHint(locked ? (LOCK_REASON[r && r.status] || '') : '');
+      } catch (err) {
+        const code = String((err && (err.code || err.message)) || '');
+        lockHint(LOCK_REASON[code] || '关注状态读取失败，稍后再试');
+        locked = true;
+      }
+    }
+    S.newsLocked = locked;
+    applyNewsLock();
+    if (!locked && reload && !S.news.length) loadNews(true).catch(() => {});
+    return !locked;
+  }
+  async function goAuthorSpace() {
+    lockHint('');
+    const t = window.toy;
+    if (t && typeof t.navigate === 'function') {
+      try { await t.navigate({ type: 'space', id: AUTHOR_MID }); return; } catch (err) { /* 兜底走浏览器打开 */ }
+    }
+    try { window.open('https://space.bilibili.com/' + AUTHOR_MID, '_blank'); } catch (_) { /* noop */ }
+  }
+  async function onNewsCheck(btn) {
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = '正在检查…';
+    const ok = await checkNewsFollow(true);
+    btn.disabled = false; btn.textContent = label;
+    if (ok) toast('已解锁市场消息');
+    else { const h = $('#newsLockHint'); if (h && !h.textContent) lockHint('还没检测到关注，关注后再点一次试试～'); }
+  }
   function renderNews() {
     const host = $('#newsList');
+    if (S.newsLocked !== false) { host.innerHTML = ''; return; }
     const list = S.newsFilter === 'cur' ? S.news.filter((n) => n.instruments.includes(S.cur)) : S.news;
     if (!list.length) {
       host.innerHTML = `<div class="ex-empty">${S.newsFilter === 'cur' ? '这个品种今天还没有新闻。' : '还没有新闻。'}<br>官方公告、就业报告和小道消息会出现在这里。</div>`;
@@ -1676,6 +1742,7 @@
     if (hadFocus) fresh.focus({ preventScroll: true });
   }
   async function loadNews(full) {
+    if (S.newsLocked !== false) return;   // 没关注就不去拉市场消息
     full = full || !S.newsMaxT;
     if (full) { S.newsFullAt = Date.now(); S.wantFullNews = false; }
     const path = full ? '/news?limit=50' : `/news?since=${Math.floor(S.newsMaxT / 1000)}&limit=50`;
@@ -2421,6 +2488,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     Chart.readColors();
   }
   function bumpBadge(view, n) {
+    if (view === 'news' && S.newsLocked !== false) return;
     // 电脑上聊天收起时，标题上显示「3 条新消息」
     if (view === 'chat' && !isPhone()) { if (fold.chat) { S.chatUnseen += n; renderChatFold(); } return; }
     if (!isPhone() || S.view === view) return;
@@ -2683,6 +2751,11 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
       const save = e.target.closest('.ex-pos').querySelector('[data-act="save"]');
       if (save) save.click();
     });
+    // 小道消息锁页：前去关注 / 已关注？点击解锁
+    const followBtn = $('#newsFollowBtn');
+    if (followBtn) followBtn.addEventListener('click', () => { goAuthorSpace(); });
+    const checkBtn = $('#newsCheckBtn');
+    if (checkBtn) checkBtn.addEventListener('click', () => onNewsCheck(checkBtn));
     $('#newsFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-nf]'); if (!b) return; S.newsFilter = b.dataset.nf; $$('#newsFilter button').forEach((x) => x.classList.toggle('on', x === b)); renderNews(); });
     // 点新闻卡展开 / 收起（正文、消息源头像、大印章）
     $('#newsList').addEventListener('click', (e) => {
@@ -2823,6 +2896,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     renderQuote();
     Chart.init();
     bind();
+    await checkNewsFollow();          // 小道消息：进页面先判定关注状态
     let v = 'trade';
     try { v = sessionStorage.getItem('exch.view') || 'trade'; } catch (_) { /* noop */ }
   if (!['trade', 'news', 'chat', 'board', 'mail'].includes(v)) v = 'trade';
