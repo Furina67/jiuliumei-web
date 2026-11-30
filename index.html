@@ -12,7 +12,7 @@
   <script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
   <script src="toy-safearea.js?v=20261128a"></script></script>
   <link rel="stylesheet" href="wechat-auth.css?v=7e21936764" />
-  <link rel="stylesheet" href="exchange.css?v=20261201c" />
+  <link rel="stylesheet" href="exchange.css?v=20261202a" />
   <link rel="stylesheet" href="tour.css?v=20261115c" />
   <!-- 主题跟站点走：用户在别的页面选过就用那个（同一个 localStorage 键），没选过就是浅色（和工坊、活动页一样） -->
   <script>try{var t=localStorage.getItem('blockforge.theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:'light'}catch(e){}</script>
@@ -208,16 +208,17 @@
           <section class="ex-panel ex-board-panel" data-view="board" data-ctab="board" aria-label="排行榜">
             <header class="ex-ph">
               <h2>排行榜</h2>
-              <div class="ex-seg" id="boardDay">
-                <button type="button" data-day="today" class="on">今天</button>
-                <button type="button" data-day="yesterday">昨天</button>
+              <div class="ex-seg" id="boardTab">
+                <button type="button" data-period="day" class="on">今日榜</button>
+                <button type="button" data-period="all">永久榜</button>
               </div>
             </header>
-            <div class="ex-warrior" id="warriorCard"></div>
-            <div class="ex-board-cap"><b id="boardCap">今日总营收</b><small>当天所有平仓单加起来，赚的减去亏的</small></div>
+            <div class="ex-warrior ex-board-me" id="boardMe"></div>
+            <div class="ex-board-cap"><b id="boardCap">今日盈亏</b><small id="boardSyncTip">每 3 分钟自动同步一次</small></div>
+            <button type="button" class="ex-sync" id="boardSync">同步我的成绩</button>
             <ol class="ex-board" id="boardList"></ol>
             <button type="button" class="ex-more" id="boardMore" hidden>看全部</button>
-            <p class="ex-foot">名字就是各自的登录账号名，认得出是谁。</p>
+            <p class="ex-foot">B站榜单 · 赚得多的排前面，今日榜每天刷新，永久榜不刷新。</p>
           </section>
 
           <section class="ex-panel ex-votes-panel" data-view="board" data-ctab="votes" aria-label="多空比">
@@ -427,7 +428,7 @@
   <script src="session-keepalive.js?v=0905login"></script>
   <script src="wechat-auth.js?v=20261121d"></script>
   <script src="toy-auth.js?v=20261127a"></script></script>
-  <script src="exchange.js?v=20261201c"></script>
+  <script src="exchange.js?v=20261202a"></script>
   <script src="tour.js?v=20261115a"></script>
 </body>
 </html>
