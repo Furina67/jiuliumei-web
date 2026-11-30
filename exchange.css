@@ -1873,3 +1873,25 @@ body {
 
 /* hidden 属性对带 display 的元素要被幺住 */
 .ex-news-list[hidden], .ex-seg[hidden], .ex-news-lock[hidden], .ex-badge[hidden] { display: none !important; }
+
+
+/* 排行榜：我的名次卡 + 同步按钮 */
+.ex-board-me { margin-top: 8px; border-color: var(--border-strong); background: var(--surface-sunken); }
+.ex-board-me.empty { border-style: dashed; background: transparent; color: var(--text-secondary); white-space: normal; }
+.ex-board-me em.up { color: var(--ex-up-ink); }
+.ex-board-me em.down { color: var(--ex-down-ink); }
+.ex-board-me em.flat { color: var(--text-secondary); }
+.ex-sync {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 2px 12px 0;
+  padding: 7px 0;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ex-sync:active { transform: scale(.99); }
