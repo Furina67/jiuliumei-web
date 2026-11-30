@@ -9,10 +9,10 @@
   <link rel="icon" type="image/png" href="images/honghemc/blockforge-logo.png?v=2" />
   <script src="skin.js?v=0904skin"></script>
   <link rel="stylesheet" href="tokens.css?v=3f9e0d7c3f" />
-  <script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js">
-<script src="toy-safearea.js?v=20261128a"></script></script>
+  <script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
+  <script src="toy-safearea.js?v=20261128a"></script></script>
   <link rel="stylesheet" href="wechat-auth.css?v=7e21936764" />
-  <link rel="stylesheet" href="exchange.css?v=20261128c" />
+  <link rel="stylesheet" href="exchange.css?v=20261201a" />
   <link rel="stylesheet" href="tour.css?v=20261115c" />
   <!-- 主题跟站点走：用户在别的页面选过就用那个（同一个 localStorage 键），没选过就是浅色（和工坊、活动页一样） -->
   <script>try{var t=localStorage.getItem('blockforge.theme');document.documentElement.dataset.theme=(t==='dark'||t==='light')?t:'light'}catch(e){}</script>
@@ -246,7 +246,16 @@
               <button type="button" data-nf="cur">只看<span id="newsCurName">钻石</span></button>
             </div>
           </header>
-          <div class="ex-news-list" id="newsList"></div>
+          <div class="ex-news-lock" id="newsLock" hidden>
+            <div class="ex-lock-ico" aria-hidden="true">🔒</div>
+            <p class="ex-lock-text">关注才能查看市场消息哦</p>
+            <div class="ex-lock-acts">
+              <button type="button" class="ex-lock-btn primary" id="newsFollowBtn">前去关注</button>
+              <button type="button" class="ex-lock-btn" id="newsCheckBtn">已关注？点击解锁</button>
+            </div>
+            <p class="ex-lock-hint" id="newsLockHint"></p>
+          </div>
+          <div class="ex-news-list" id="newsList" hidden></div>
           <button type="button" class="ex-jump" id="newsJump" hidden>有新消息 ↑</button>
         </section>
 
@@ -418,7 +427,7 @@
   <script src="session-keepalive.js?v=0905login"></script>
   <script src="wechat-auth.js?v=20261121d"></script>
   <script src="toy-auth.js?v=20261127a"></script></script>
-  <script src="exchange.js?v=20261128c"></script>
+  <script src="exchange.js?v=20261201a"></script>
   <script src="tour.js?v=20261115a"></script>
 </body>
 </html>
