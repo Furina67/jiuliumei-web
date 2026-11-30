@@ -1682,6 +1682,35 @@
     document.body.classList.toggle('ex-news-locked', locked);
     if (!locked) renderNews();
   }
+  // 头像地址归一化：去掉 CDN 尺寸后缀（@48w_48h.webp 之类）和 query，只要基础 URL
+  function normAv(u) {
+    return String(u || '').replace(/^\/\//, 'https://').replace(/@[^/]*$/, '').replace(/\?.*$/, '').trim();
+  }
+  // 作者本人赦免：B站 不让关注自己，getAuthorRelation 永远返回未关注。
+  // 识别：当前用户头像与作者头像一致（最可靠），或落在 JSMS_AUTHOR_OPEN_IDS / JSMS_AUTHOR_NAMES 白名单。
+  async function authorBypass() {
+    const t = window.toy;
+    if (!t) return false;
+    let me = null;
+    try { if (typeof t.getUserProfile === 'function') me = await t.getUserProfile(); } catch (_) { me = null; }
+    const ids = (window.JSMS_AUTHOR_OPEN_IDS || []).map(String).filter(Boolean);
+    const names = (window.JSMS_AUTHOR_NAMES || []).map(String).filter(Boolean);
+    if (me && me.toyOpenId && ids.includes(String(me.toyOpenId))) return true;
+    if (me && me.nickname && names.includes(String(me.nickname))) return true;
+    let au = null;
+    try {
+      if (typeof t.getAuthorProfile === 'function') {
+        const p = await t.getAuthorProfile();
+        au = p && p.status === 'ok' ? p.data : ((p && p.data) || null);
+      }
+    } catch (_) { au = null; }
+    if (au && me) {
+      const a1 = normAv(au.avatar || au.face || '');
+      const a2 = normAv(me.avatar || '');
+      if (a1 && a2 && a1 === a2) return true;
+    }
+    return false;
+  }
   async function checkNewsFollow(reload) {
     let locked = true;
     if (!(await toyRelationAble())) {
@@ -1690,6 +1719,7 @@
       try {
         const r = await window.toy.getAuthorRelation();
         locked = !(r && r.status === 'ok' && r.data && r.data.isFollowing === true);
+        if (locked && await authorBypass()) locked = false;   // 作者本人没法关注自己，走赦免
         lockHint(locked ? (LOCK_REASON[r && r.status] || '') : '');
       } catch (err) {
         const code = String((err && (err.code || err.message)) || '');
