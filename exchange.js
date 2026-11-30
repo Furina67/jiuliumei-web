@@ -287,8 +287,7 @@
     chatReady: false,
     chatCooldownUntil: 0,
     votes: {},
-    board: null,
-    boardDay: 'today',
+    board: null, boardPeriod: 'day', boardSyncAt: 0, boardSyncFail: 0,
     letters: [],
     lettersReady: false,
     mailTab: 'in',
@@ -2202,44 +2201,114 @@
   }
 
   /* ------------------------------------------------------------------
-     排行榜
+     排行榜（B站 Toy SDK）
+     board 1 = 今日榜（period day，平台每天刷新）
+     board 2 = 永久榜（period all，不刷新）
+     SDK 只保留每人在该榜位的最高分，所以是「最高战绩」口径
      ------------------------------------------------------------------ */
+  const BOARD_DAY = 1, BOARD_ALL = 2;
+  const SCORE_MIN = -16777216, SCORE_MAX = 16777215;
+  const SYNC_MS = 180000;                    // 每 3 分钟自动提交一次
+
+  function toyRank() {                       // 有榜能力的 SDK 才算数
+    const t = window.toy;
+    if (!t) return null;
+    const need = ['getRankList', 'getMyRank', 'submitScore'];
+    for (let i = 0; i < need.length; i++) if (typeof t[need[i]] !== 'function') return null;
+    return t;
+  }
+  const clampScore = (v) => Math.max(SCORE_MIN, Math.min(SCORE_MAX, Math.round(num(v))));
+  const boardPeriod = () => (S.boardPeriod === 'all' ? 'all' : 'day');
+  const boardErrText = (e) => {           // 浏览器里 SDK 会报 handshake 之类的技术错误，换成人话
+    const v = String(e || '');
+    if (/handshake|unsupported|parent|timeout/i.test(v)) return '在 B站 App 的 Toy 里打开才能看到榜单';
+    return v || '还没有人上榜，先去赚一笔';
+  };
+
+  // 永久榜口径：累计已实现盈亏。后端给了 realized_total 就用它，没有就本机累加兜底
+  const PNL_KEY = 'exch.pnlBase';
+  function totalPnl(dayPnl) {
+    const rt = S.me ? S.me.realized_total : null;
+    if (rt !== null && rt !== undefined && rt !== '') return num(rt);
+    const today = dayKey(nowMs());
+    const raw = store.get(PNL_KEY, null);
+    let base = raw && typeof raw === 'object' ? { day: raw.day, sum: num(raw.sum), last: num(raw.last) } : { day: today, sum: 0, last: 0 };
+    if (base.day !== today) { base.sum = base.sum + base.last; base.day = today; }
+    base.last = dayPnl;
+    store.set(PNL_KEY, base);
+    return base.sum + dayPnl;
+  }
+
+  // 提交成绩 + 拉榜单：每 3 分钟一次，用户点「同步我的成绩」也走这里
+  async function syncBoard(manual) {
+    const t = toyRank();
+    if (S.loggedIn) { try { await refresh('status'); } catch (_) { /* 拿最新当日盈亏，失败就用旧值 */ } }
+    const dayPnl = num(S.me && S.me.realized_today);
+    const cumPnl = totalPnl(dayPnl);
+    if (t && S.loggedIn) {
+      let ok = 0;
+      try { await t.submitScore({ board: BOARD_DAY, score: clampScore(dayPnl) }); ok++; } catch (_) { /* 单榜失败不影响另一个 */ }
+      try { await t.submitScore({ board: BOARD_ALL, score: clampScore(cumPnl) }); ok++; } catch (_) { }
+      if (ok) { S.boardSyncAt = Date.now(); S.boardSyncFail = 0; } else { S.boardSyncFail = (S.boardSyncFail || 0) + 1; }
+    }
+    await loadBoard();
+    if (manual) {
+      if (!t) toast('在 B站 App 的 Toy 里打开才能同步成绩', 'bad');
+      else if (!S.loggedIn) toast('先登录，登录后才会上榜', 'bad');
+      else if (S.boardSyncFail) toast('成绩没提交上，稍后再点一次试试', 'bad');
+      else if (S.inToy === false || (S.board && S.board.error && /handshake|unsupported|parent|timeout/i.test(String(S.board.error)))) toast('在 B站 App 的 Toy 里打开才能同步成绩', 'bad');
+      else toast(`已同步 · 今日 ${fmtSigned(dayPnl)} / 累计 ${fmtSigned(cumPnl)}`, 'good');
+    }
+  }
+
   async function loadBoard() {
-    const day = S.boardDay === 'today' ? dayKey(nowMs()) : dayKey(nowMs() - 86400000);
-    const data = await api(`/leaderboard?day=${day}`);
-    netOk();
-    S.board = data || {};
+    const t = toyRank();
+    const period = boardPeriod();
+    if (!t) { S.board = { period, list: [], mine: null, noSdk: true }; renderBoard(); return; }
+    const board = period === 'all' ? BOARD_ALL : BOARD_DAY;
+    let list = [], mine = null, error = '';
+    try { list = await t.getRankList({ board, period, limit: 100 }); netOk(); }
+    catch (err) { error = (err && err.message) || '榜单读取失败'; }
+    if (S.loggedIn) { try { mine = await t.getMyRank({ board, period }); } catch (_) { mine = null; } }
+    S.board = { period, list: Array.isArray(list) ? list : [], mine, error };
     renderBoard();
   }
+
   function renderBoard() {
     const b = S.board || {};
-    const myName = S.loggedIn && S.me ? (S.me.name || '') : '';
-    const w = b.warrior;
-    const wc = $('#warriorCard');
-    const dayTxt = S.boardDay === 'today' ? '今日' : '昨日';
-    // 今日 FX 战士缩成一行：今日 FX 战士（亏最多的勇士）：躺平的铁傀儡 −16,968
-    if (w && w.name) {
-      wc.className = 'ex-warrior';
-      wc.title = `${dayTxt}亏得最多的人，向勇士致敬`;
-      wc.innerHTML = `<span class="medal" aria-hidden="true">FX</span><span class="wl">${dayTxt} FX 战士<small>（亏最多的勇士）</small>：</span>${playerAvatar(w.avatar, w.name)}<b title="${esc(w.name)}">${esc(w.name)}</b><em>${fmtSigned(-Math.abs(num(w.lost)))}</em>`;
-    } else {
-      wc.className = 'ex-warrior empty';
-      wc.title = '';
-      wc.textContent = `${dayTxt}还没有 FX 战士诞生`;
+    const period = boardPeriod();
+    const periodTxt = period === 'all' ? '永久榜' : '今日榜';
+    $$('#boardTab button').forEach((x) => { x.classList.toggle('on', x.dataset.period === period); });
+    const wc = $('#boardMe');
+    if (wc) {
+      const mine = b.mine;
+      if (b.noSdk || S.inToy === false) {
+        wc.className = 'ex-warrior ex-board-me empty';
+        wc.title = '';
+        wc.innerHTML = '<span class="wl">在 B站 App 的 Toy 里打开才能上榜，浏览器里只能围观</span>';
+      } else if (mine && mine.ranked) {
+        wc.className = 'ex-warrior ex-board-me';
+        wc.title = `${periodTxt}里我的名次`;
+        wc.innerHTML = `<span class="medal" aria-hidden="true">我</span><span class="wl">${periodTxt}第 <b>${NF0.format(num(mine.rank))}</b> 名</span><em class="${sgnCls(num(mine.score))}">${fmtSigned(mine.score)}</em>`;
+      } else {
+        wc.className = 'ex-warrior ex-board-me empty';
+        wc.title = '';
+        wc.textContent = `${periodTxt}还没我的名次，赚了钱再来`;
+      }
     }
-    $('#boardCap').textContent = `${dayTxt}总营收`;
-    $$('#boardDay button').forEach((x) => x.classList.toggle('on', x.dataset.day === S.boardDay));
+    $('#boardCap').textContent = period === 'all' ? '累计盈亏' : '今日盈亏';
+    const tip = $('#boardSyncTip');
+    if (tip) tip.textContent = S.boardSyncAt ? `上次同步 ${hm(S.boardSyncAt)} · 每 3 分钟自动一次` : '每 3 分钟自动同步一次';
     const host = $('#boardList');
-    // 默认前 5 名，「看全部」展开（最多 20）
-    const lim = S.boardAll ? 20 : 5;
-    // 只留总营收榜（11-15 站长：爆仓榜删掉）；数 = 当天所有平仓单盈亏加起来
-    const rows = Array.isArray(b.profit) ? b.profit : [];
-    const total = Math.min(20, rows.length);
-    host.innerHTML = rows.length ? rows.slice(0, lim).map((r, i) => `<li class="${r.name === myName ? 'me' : ''}"><span class="rk">${i + 1}</span>${playerAvatar(r.avatar, r.name)}<span class="nm">${esc(r.name)}</span><b class="${sgnCls(num(r.pnl))}">${fmtSigned(r.pnl)}</b></li>`).join('')
-      : '<li><span class="rk">-</span><span class="nm">还没有人上榜</span><b></b></li>';
+    const rows = Array.isArray(b.list) ? b.list : [];
+    const lim = S.boardAll ? 100 : 5;
+    const myRank = b.mine && b.mine.ranked ? num(b.mine.rank) : 0;
+    host.innerHTML = rows.length
+      ? rows.slice(0, lim).map((r) => `<li class="${myRank && num(r.rank) === myRank ? 'me' : ''}"><span class="rk">${NF0.format(num(r.rank))}</span>${playerAvatar(r.avatar, r.nickname)}<span class="nm">${esc(r.nickname || '匿名玩家')}</span><b class="${sgnCls(num(r.score))}">${fmtSigned(r.score)}</b></li>`).join('')
+      : `<li><span class="rk">-</span><span class="nm">${esc(S.inToy === false || b.noSdk ? '在 B站 App 的 Toy 里打开才能看到榜单' : (b.error ? boardErrText(b.error) : '还没有人上榜，先去赚一笔'))}</span><b></b></li>`;
     const more = $('#boardMore');
-    more.hidden = total <= 5;
-    more.textContent = S.boardAll ? '收起，只看前 5' : `看全部（${total}）`;
+    more.hidden = rows.length <= 5;
+    more.textContent = S.boardAll ? '收起，只看前 5' : `看全部（${rows.length}）`;
     more.setAttribute('aria-expanded', String(S.boardAll));
   }
 
@@ -2706,7 +2775,7 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
   poller('letters', () => (S.loggedIn ? 30000 : 0), () => loadLetters());
   poller('sent', () => (S.loggedIn && !S.sentMissing ? 30000 : 0), () => loadSent());
   poller('votes', 60000, () => loadVotes());
-  poller('board', 60000, () => loadBoard());
+  poller('board', SYNC_MS, () => syncBoard(false));
   const refresh = (name) => (P[name] ? P[name].run(true) : null);
   let schedTimer = 0;
   function startScheduler() {
@@ -2833,7 +2902,15 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     $('#chatInput').addEventListener('blur', () => document.body.classList.remove('ex-kb'));
     }
     $('#votesList').addEventListener('click', (e) => { const b = e.target.closest('[data-vote]'); if (!b) return; vote(b.closest('.ex-vote').dataset.inst, b.dataset.vote); });
-    $('#boardDay').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (!b || b.dataset.day === S.boardDay) return; S.boardDay = b.dataset.day; renderBoard(); refresh('board'); });
+    $('#boardTab').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-period]');
+      if (!b || b.dataset.period === boardPeriod()) return;
+      S.boardPeriod = b.dataset.period === 'all' ? 'all' : 'day';
+      S.boardAll = false;
+      renderBoard();
+      loadBoard().catch(() => { });
+    });
+    if ($('#boardSync')) $('#boardSync').onclick = () => { syncBoard(true); };
     $('#boardMore').onclick = () => { S.boardAll = !S.boardAll; renderBoard(); };
     $('#mailList').addEventListener('click', (e) => { const b = e.target.closest('[data-letter]'); if (b) openLetter(b.dataset.letter); });
     // 社区面板标签 + 入口改道
@@ -2932,6 +3009,14 @@ const CK = { loaded: false, state: null, busy: false, uid: '' };
     Chart.init();
     bind();
     await checkNewsFollow();          // 小道消息：进页面先判定关注状态
+    if (toyRank() && typeof window.toy.getContainerState === 'function') {
+      try { await window.toy.getContainerState(); S.inToy = true; }
+      catch (_) { S.inToy = false; }    // 浏览器里会报 unsupported on web
+    }
+    syncBoard(false);                  // 排行榜：首屏提交一次成绩（失败不影响页面）
+    try {                              // 关闭页面时兜底提交一次（onPageClose 不保证送达）
+      if (toyRank() && typeof window.toy.onPageClose === 'function') window.toy.onPageClose(() => { syncBoard(false); });
+    } catch (_) { /* 不支持就靠 3 分钟定时 */ }
     let v = 'trade';
     try { v = sessionStorage.getItem('exch.view') || 'trade'; } catch (_) { /* noop */ }
   if (!['trade', 'news', 'chat', 'board', 'mail'].includes(v)) v = 'trade';
