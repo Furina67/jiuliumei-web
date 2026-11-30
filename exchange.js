@@ -1705,6 +1705,11 @@
       }
     } catch (_) { au = null; }
     if (au && me) {
+      // ① B站 昵称唯一（视觉同名也会带特殊符号区分），名字对得上就是作者本人
+      const n1 = String(au.nickname || au.name || '').trim();
+      const n2 = String(me.nickname || '').trim();
+      if (n1 && n2 && n1 === n2) return true;
+      // ② 昵称判定不到时再看头像（去掉 CDN 尺寸后缀再比）
       const a1 = normAv(au.avatar || au.face || '');
       const a2 = normAv(me.avatar || '');
       if (a1 && a2 && a1 === a2) return true;
