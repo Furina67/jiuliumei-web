@@ -1,6 +1,6 @@
 /* 远端后端根地址 */
 /* 本文件是唯一入口：Toy 包会先尝试读这份，读不到才用包内兜底值 */
-window.JSMS_ORIGIN = "https://sat-watt-remembered-fishing.trycloudflare.com";
+window.JSMS_ORIGIN = "https://amy-invision-shoes-eye.trycloudflare.com";
 window.JSMS_ASSET = "images/";
 
 /* 作者本人赦免（B站 不允许关注自己，作者在 Toy 里永远是「未关注」）
